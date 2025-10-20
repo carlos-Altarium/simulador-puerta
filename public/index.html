@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Simulador de Puerta</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      height:100vh; 
+      background:#f0f0f0; 
+      margin: 0;
+    }
+    .card { 
+      background:white; 
+      padding:25px; 
+      border-radius:12px; 
+      box-shadow:0 5px 18px rgba(0,0,0,0.1); 
+      text-align:center; 
+      width:340px; 
+    }
+    button { 
+      padding:12px 20px; 
+      font-size:16px; 
+      border:none; 
+      border-radius:6px; 
+      cursor:pointer; 
+      background:#0078ff; 
+      color:white; 
+      transition: background 0.3s;
+    }
+    button:hover { 
+      background:#005bcc; 
+    }
+    #door { 
+      font-size:70px; 
+      margin:15px 0; 
+      transition: transform 0.3s;
+    }
+    #status { 
+      font-size:14px; 
+      color:#333; 
+      margin-top:10px; 
+      min-height: 20px;
+    }
+    .key-hint {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Simulador de Puerta</h2>
+    <div id="door">🚪</div>
+    <button id="abrirBtn">Abrir Puerta</button>
+    
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("abrirBtn");
+    const door = document.getElementById("door");
+    const status = document.getElementById("status");
+
+    // Función para abrir la puerta
+    const abrirPuerta = async () => {
+      // Si ya está procesando, no hacer nada
+      if (btn.disabled) return;
+      
+      // Efecto visual de apertura
+      door.textContent = "🚪🔓";
+      door.style.transform = "scale(1.1)";
+      status.textContent = "Enviando registro...";
+      
+      // Deshabilitar el botón temporalmente
+      btn.disabled = true;
+      btn.style.opacity = "0.7";
+      btn.style.cursor = "not-allowed";
+
+      try {
+        const resp = await fetch("/api/abrir", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ descripcion: "Puerta abierta manualmente" }),
+        });
+        const data = await resp.json();
+
+        if (data.success) {
+          status.textContent = `✅ Registro guardado (ID ${data.id}) - ${new Date().toLocaleString()}`;
+        } else {
+          status.textContent = "❌ Error al guardar";
+        }
+      } catch (err) {
+        status.textContent = "⚠️ Error: " + err.message;
+      } finally {
+        // Restaurar estado después de 1 segundo
+        setTimeout(() => {
+          door.textContent = "🚪";
+          door.style.transform = "scale(1)";
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.style.cursor = "pointer";
+        }, 1000);
+      }
+    };
+
+    // Evento para el botón
+    btn.addEventListener("click", abrirPuerta);
+
+    // Evento para la tecla 'M'
+    document.addEventListener("keydown", (event) => {
+      // Verificar si se presionó la tecla 'M' o 'm'
+      if (event.key === 'm' || event.key === 'M') {
+        // Prevenir el comportamiento por defecto si es necesario
+        event.preventDefault();
+        
+        // Efecto visual para indicar que se detectó la tecla
+        document.body.style.backgroundColor = "#e6f2ff";
+        setTimeout(() => {
+          document.body.style.backgroundColor = "#f0f0f0";
+        }, 200);
+        
+        // Ejecutar la función de abrir puerta
+        abrirPuerta();
+      }
+    });
+
+    // Enfocar el documento para que capture eventos del teclado
+    document.body.focus();
+    
+    // Asegurarse de que el cuerpo siempre pueda recibir eventos de teclado
+    document.body.setAttribute('tabindex', '0');
+  </script>
+</body>
+</html>
